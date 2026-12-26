@@ -1,0 +1,249 @@
+
+<!DOCTYPE html>
+<head>
+<meta charset="UTF-8"><link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#090914">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#090914">
+<title>BEATFLY Music</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#090914;color:white;
+ font-family:Arial,sans-serif;padding-bottom:100px
+}
+header{
+ padding:22px;display:flex;
+ justify-content:space-between;align-items:center
+}
+.logo{font-size:27px;font-weight:900;color:#a855f7}
+.logo span{color:#22d3ee}
+button{
+ border:0;border-radius:12px;padding:12px;
+ background:#8b5cf6;color:white;font-weight:bold;
+ cursor:pointer
+}
+.search{padding:0 20px}
+input{
+ width:100%;padding:15px;border-radius:15px;
+ background:#1c1c30;color:white;border:1px solid #393950;
+ outline:none;margin-top:10px
+}
+section{padding:20px}
+h2{font-size:20px}
+.banner{
+ padding:25px;border-radius:20px;
+ background:linear-gradient(120deg,#6d28d9,#0891b2);
+}
+.banner h1{font-size:27px}
+.track{
+ background:#19192b;padding:12px;
+ border-radius:15px;margin:10px 0;
+ display:flex;align-items:center;gap:12px
+}
+.cover{
+ width:53px;height:53px;border-radius:12px;
+ background:linear-gradient(135deg,#9333ea,#06b6d4);
+ display:grid;place-items:center;font-size:24px
+}
+.info{flex:1;min-width:0}
+.info b{display:block;overflow:hidden;text-overflow:ellipsis}
+.info small{color:#aaa}
+.player{
+ position:fixed;bottom:0;left:0;width:100%;
+ background:#171729;padding:15px;
+ border-top:1px solid #393950;
+}
+.controls{display:flex;justify-content:center;gap:20px}
+#play{font-size:20px;border-radius:50%;width:48px;height:48px}
+nav{
+ display:flex;justify-content:space-around;
+ padding:12px;background:#111122;
+ position:fixed;bottom:85px;width:100%;
+}
+nav button{background:transparent;color:#bbb}
+nav button:focus{color:#c084fc}
+#youtubeBox{display:none}
+iframe{width:100%;border:0;border-radius:15px}
+</style>
+</head>
+
+<body>
+<script>
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("./sw.js");
+}
+</script>
+<header>
+ <div class="logo">BEAT<span>FLY</span> 🎧</div>
+ <button onclick="document.getElementById('files').click()">＋ Music</button>
+ <input type="file" id="files" accept="audio/*" multiple hidden>
+</header>
+
+<div class="search">
+ <input id="search" placeholder="Search songs, artists..."
+ oninput="render()">
+</div>
+
+<section>
+ <div class="banner">
+  <h1>Feel the Music 🎵</h1>
+  <p>Your music. Your world. Your BEATFLY.</p>
+  <button onclick="document.getElementById('files').click()">Add Music</button>
+ </div>
+</section>
+
+<section>
+ <h2>🎵 Your Music Library</h2>
+ <div id="tracks"></div>
+</section>
+
+<section>
+ <h2>▶ YouTube Music</h2>
+ <input id="yt" placeholder="Paste YouTube video link">
+ <button onclick="youtube()">Play Video</button>
+ <div id="youtubeBox">
+  <iframe id="video" height="220"
+  allow="accelerometer; autoplay; encrypted-media; picture-in-picture"
+  allowfullscreen></iframe>
+ </div>
+</section>
+
+<section>
+ <h2>❤️ Favorites</h2>
+ <div id="favorites"></div>
+</section>
+
+<nav>
+ <button onclick="window.scrollTo(0,0)">🏠 Home</button>
+ <button onclick="document.getElementById('search').focus()">🔍 Search</button>
+ <button onclick="document.getElementById('favorites').scrollIntoView()">❤️ Likes</button>
+</nav>
+
+<div class="player">
+ <div id="now">No song playing</div>
+ <div class="controls">
+  <button onclick="previous()">⏮</button>
+  <button id="play" onclick="toggle()">▶</button>
+  <button onclick="next()">⏭</button>
+ </div>
+ <audio id="audio"></audio>
+</div>
+
+<script>
+let songs=[];
+let current=-1;
+let favorites=[];
+const audio=document.getElementById('audio');
+
+document.getElementById('files').onchange=e=>{
+ [...e.target.files].forEach(file=>{
+ songs.push({
+  name:file.name.replace(/\.[^/.]+$/,""),
+  url:URL.createObjectURL(file),
+  file:file
+ });
+ });
+ render();
+};
+
+function render(){
+ let q=document.getElementById('search').value.toLowerCase();
+ let list=document.getElementById('tracks');
+ list.innerHTML='';
+
+ songs.forEach((s,i)=>{
+  if(!s.name.toLowerCase().includes(q))return;
+  let d=document.createElement('div');
+  d.className='track';
+  d.innerHTML=`
+  <div class="cover">🎵</div>
+  <div class="info"><b></b><small>BEATFLY Music</small></div>
+  <button>▶</button>
+  <button>♡</button>`;
+  d.querySelector('.info b').textContent=s.name;
+  d.querySelectorAll('button')[0].onclick=()=>playSong(i);
+  d.querySelectorAll('button')[1].onclick=()=>like(i);
+  list.appendChild(d);
+ });
+ showFavorites();
+}
+
+function playSong(i){
+ current=i;
+ audio.src=songs[i].url;
+ audio.play();
+ document.getElementById('now').textContent=songs[i].name;
+ document.getElementById('play').textContent='Ⅱ';
+}
+
+function toggle(){
+ if(!audio.src)return;
+ if(audio.paused){
+ audio.play();
+ document.getElementById('play').textContent='Ⅱ';
+ }else{
+ audio.pause();
+ document.getElementById('play').textContent='▶';
+ }
+}
+
+function next(){
+ if(songs.length)playSong((current+1)%songs.length);
+}
+
+function previous(){
+ if(songs.length)playSong((current-1+songs.length)%songs.length);
+}
+
+audio.onended=next;
+
+function like(i){
+ if(!favorites.includes(i))favorites.push(i);
+ else favorites=favorites.filter(x=>x!==i);
+ showFavorites();
+}
+
+function showFavorites(){
+ let box=document.getElementById('favorites');
+ box.innerHTML='';
+ favorites.forEach(i=>{
+ if(!songs[i])return;
+ let b=document.createElement('button');
+ b.textContent='❤️ '+songs[i].name;
+ b.style.margin='5px';
+ b.onclick=()=>playSong(i);
+ box.appendChild(b);
+ });
+}
+
+function youtube(){
+ let url=document.getElementById('yt').value;
+ let id='';
+ try{
+ let u=new URL(url);
+ if(u.hostname.includes('youtu.be'))id=u.pathname.slice(1);
+ else id=u.searchParams.get('v')||'';
+ }catch(e){}
+ if(!/^[a-zA-Z0-9_-]{11}$/.test(id)){
+ alert('Please enter a valid YouTube link');
+ return;
+ }
+ document.getElementById('video').src=
+ 'https://www.youtube.com/embed/'+id;
+ document.getElementById('youtubeBox').style.display='block';
+}
+
+render();
+</script>
+
+<script>
+if ("serviceWorker" in navigator) {
+   <script>
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("./sw.js");
+}
+</script></body>
+</html>
